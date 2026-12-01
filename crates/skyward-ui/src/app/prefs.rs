@@ -28,6 +28,8 @@ pub enum Switch {
     /// Write Skyward back into the recovery partitions an install writes
     /// over.
     KeepRecovery,
+    /// Look for Skyward's own updates in this fork's releases.
+    ForkUpdates,
     Wlan,
     /// Show the password typed rather than a dot for each character.
     ShowPassword,

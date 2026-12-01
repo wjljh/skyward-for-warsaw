@@ -5,6 +5,18 @@ use anyhow::{bail, ensure, Context, Result};
 use serde::Deserialize;
 
 /// Where GitHub answers which release of Skyward is the newest.
+/// The repository Skyward's own releases are published in.
+pub const OFFICIAL: &str = "kirklin/skyward";
+
+/// A fork's releases, whose zips are named as the official ones are.
+pub const FORK: &str = "wjljh/skyward-for-warsaw";
+
+/// Where the newest release of `repo` is listed.
+pub fn latest(repo: &str) -> String {
+    format!("https://api.github.com/repos/{repo}/releases/latest")
+}
+
+/// The newest release of the official repository.
 pub const LATEST: &str = "https://api.github.com/repos/kirklin/skyward/releases/latest";
 
 /// The version of GitHub's API the answer is read as.
@@ -94,16 +106,17 @@ pub fn newest(answer: &str, codename: &str, running: &str) -> Result<Newest> {
 
 /// Ask GitHub for Skyward's newest release, and its zip for the phone
 /// `codename` names, as the build of version `running`.
-pub fn ask(agent: &ureq::Agent, codename: &str, running: &str) -> Result<Newest> {
+pub fn ask(agent: &ureq::Agent, codename: &str, running: &str, repo: &str) -> Result<Newest> {
+    let latest = latest(repo);
     let mut response = agent
-        .get(LATEST)
+        .get(&latest)
         .header("Accept", "application/vnd.github+json")
         .header("X-GitHub-Api-Version", API_VERSION)
         .header("User-Agent", format!("Skyward/{running}"))
         .call()
-        .with_context(|| format!("ask {LATEST}"))?;
+        .with_context(|| format!("ask {latest}"))?;
     let status = response.status();
-    let body = response.body_mut().read_to_string().with_context(|| format!("read the answer of {LATEST}"))?;
+    let body = response.body_mut().read_to_string().with_context(|| format!("read the answer of {latest}"))?;
     if !status.is_success() {
         bail!(refusal(status, &body));
     }

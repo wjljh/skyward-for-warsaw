@@ -91,6 +91,9 @@ pub enum Screen {
     /// Mounting and unmounting the slot's partitions.
     Mount,
     Install,
+    /// The partitions an image can be flashed into, to pick one before the
+    /// image is looked for.
+    FlashImage,
     /// A place's folders and the files in them that can be installed, to
     /// choose one.
     Choose(Place),
@@ -240,6 +243,14 @@ pub enum Action {
     /// Try opening the data partition again, after it did not open.
     OpenData,
     Back,
+    /// Leave for the page this one belongs under, rather than one step back.
+    BackToRoot,
+    /// Flash an image into `partition`, which is picked first.
+    FlashInto(&'static str),
+    /// Start the packages queued, the first of them now.
+    StartQueue,
+    /// Take the package at `index` out of the queue.
+    Dequeue(usize),
     Theme { dark: bool },
     Toggle(Switch),
     RebootTarget(usize),

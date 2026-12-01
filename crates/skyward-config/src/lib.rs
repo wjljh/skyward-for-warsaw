@@ -278,6 +278,11 @@ pub struct Device {
     pub model: String,
     #[serde(default = "default_true")]
     pub ab: bool,
+    /// The recovery asks for the screen lock before anything else: it opens on
+    /// the decrypt page and holds every other page until the data partition is
+    /// open.
+    #[serde(default)]
+    pub unlock_first: bool,
     /// SoC marketing name shown on the About page.
     #[serde(default)]
     pub soc: Option<Names>,
@@ -297,6 +302,11 @@ pub struct Display {
     /// Marketed screen diagonal in inches.
     #[serde(default)]
     pub diagonal: Option<f32>,
+    /// Whether the panel may be rested when the backlight goes off. A panel
+    /// that rests takes the touch controller following it with it, and some
+    /// controllers do not come back from that in a recovery.
+    #[serde(default = "rests")]
+    pub rests_panel: bool,
     /// How round the screen's corners are, as a radius in pixels; a page
     /// sliding over another rounds its leading corners to it.
     #[serde(default)]
@@ -474,6 +484,10 @@ impl Service {
 }
 
 fn default_true() -> bool {
+    true
+}
+
+fn rests() -> bool {
     true
 }
 

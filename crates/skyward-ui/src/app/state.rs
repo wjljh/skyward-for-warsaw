@@ -2,6 +2,14 @@
 
 use super::*;
 
+/// A package waiting its turn: where it is, and its path in that place.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Queued {
+    pub place: Place,
+    pub path: String,
+    pub size: u64,
+}
+
 /// Choices the pages show and the user changes, and where installing
 /// stands.
 #[derive(Clone, Debug, PartialEq)]
@@ -64,6 +72,9 @@ pub struct State {
     /// Skyward goes back into the recovery partitions an install writes
     /// over.
     pub keep_recovery: bool,
+    /// Skyward's own updates are looked for in this fork's releases rather than
+    /// the official repository's.
+    pub fork_updates: bool,
     /// How Skyward went back into the recovery partitions the install
     /// wrote over, where it did.
     pub reflash: Option<Reflash>,
@@ -113,6 +124,25 @@ pub struct State {
     /// Where the data partition stands, and what is typed at the screen
     /// lock its users' own files wait on.
     pub data: Data,
+    /// The recovery asks for the screen lock first, holding every page but the
+    /// decrypt one and rebooting until the data partition is open.
+    pub unlock_first: bool,
+    /// Packages chosen to be installed one after another, in the order they
+    /// were chosen.
+    pub queue: Vec<Queued>,
+    /// How each package of the queue's run ended: its name, and why it did not
+    /// install when it did not.
+    pub queue_results: Vec<(String, Result<(), String>)>,
+    /// A queue is being installed, its tally kept until it ends.
+    pub queue_running: bool,
+    /// The package of the queue the run in progress is, and how many there are.
+    pub queue_at: Option<(usize, usize)>,
+    /// The package to start once the one being installed ends.
+    pub queue_next: Option<Queued>,
+    /// The list of files is picking a partition image, no package.
+    pub images_only: bool,
+    /// The partition the image is meant for, where it was picked first.
+    pub wanted_partition: Option<&'static str>,
     pub code: String,
     /// What is typed in the search field.
     pub search: String,
@@ -224,6 +254,7 @@ impl Default for State {
             check_signature: false,
             recovery_partitions: false,
             keep_recovery: true,
+            fork_updates: false,
             reflash: None,
             mounts: Ok(Vec::new()),
             mount_failure: None,
@@ -244,6 +275,14 @@ impl Default for State {
             systems_work: None,
             system_notice: None,
             data: Data::Closed,
+            unlock_first: false,
+            queue: Vec::new(),
+            queue_results: Vec::new(),
+            queue_running: false,
+            queue_at: None,
+            queue_next: None,
+            images_only: false,
+            wanted_partition: None,
             code: String::new(),
             search: String::new(),
             layer: Layer::Letters,

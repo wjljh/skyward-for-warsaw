@@ -480,6 +480,7 @@ left_on = "Nie udało się wyłączyć przesyłania plików: {why}"
 stopped = "Przesyłanie plików zatrzymane: {why}"
 
 [update]
+caveat = "This asks the server for the newest full package it publishes; a staged rollout, or a version only signed-in phones see, may not show up here."
 merge_failed = "Nie udało się scalić aktualizacji: {why}"
 new_version = "Nowa wersja"
 new_version_named = "Nowa wersja {version}"
@@ -601,6 +602,8 @@ tap_to_see_why = "Kliknij, aby poznać powód"
 no_second_system = "Brak drugiego systemu"
 
 [skyward_update]
+from_fork = "Look for updates in this fork"
+from_fork_note = "This fork's releases carry builds made for this phone; the official repository may not have one for it yet."
 updating = "Aktualizowanie"
 updated = "Zaktualizowano"
 package = "Paczka {size}"
@@ -647,6 +650,7 @@ edl_note = "Tryb awaryjnego pobierania Qualcomm"
 power_off = "Wyłącz"
 
 [specs]
+adapted_by = "Adapted by"
 model = "Model"
 processor = "Procesor"
 ram = "RAM"
@@ -691,6 +695,11 @@ checking = "Sprawdzanie"
 to_see_files = "Odszyfruj, aby zobaczyć pliki telefonu"
 
 [install]
+queue_title = "This run"
+queue_installed = "Installed"
+queue_failed = "Failed"
+queue_left = "Install the {count} left"
+queued = "Queued"
 current_system = "Bieżący system"
 security_patch = "Poprawka zabezpieczeń"
 slot_detail = "{slot}, a aktualizacja systemu instaluje się w slocie {other}"

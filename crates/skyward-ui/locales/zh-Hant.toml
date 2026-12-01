@@ -471,6 +471,7 @@ left_on = "關閉檔案傳輸失敗：{why}"
 stopped = "檔案傳輸已停止：{why}"
 
 [update]
+caveat = "查詢結果為伺服器公開的最新完整包；灰度推送或登入後才可見的版本可能查不到。"
 merge_failed = "無法合併更新：{why}"
 new_version = "有新版本"
 new_version_named = "新版本 {version}"
@@ -586,6 +587,8 @@ tap_to_see_why = "點按查看原因"
 no_second_system = "未安裝第二系統"
 
 [skyward_update]
+from_fork = "從本儲存庫尋找更新"
+from_fork_note = "本儲存庫的發佈頁（wjljh/skyward-for-warsaw）有為本機適配的組建；官方的發佈頁可能還沒有這台機的適配版本。"
 updating = "正在更新"
 updated = "已更新"
 package = "安裝包 {size}"
@@ -632,6 +635,7 @@ edl_note = "高通緊急下載模式"
 power_off = "關機"
 
 [specs]
+adapted_by = "本機適配"
 model = "裝置型號"
 processor = "處理器"
 ram = "記憶體"
@@ -673,9 +677,14 @@ draw_pattern_of = "繪製使用者 {user} 的螢幕鎖定圖案"
 enter_lock = "輸入螢幕鎖定密碼"
 enter_lock_of = "輸入使用者 {user} 的螢幕鎖定密碼"
 checking = "正在驗證"
-to_see_files = "解密後可查看本機檔案"
+to_see_files = "解密後進入主頁使用"
 
 [install]
+queue_title = "本次安裝"
+queue_installed = "已安裝"
+queue_failed = "失敗"
+queue_left = "繼續安裝剩餘的 {count} 個"
+queued = "已選"
 current_system = "目前系統"
 security_patch = "安全性修補程式"
 slot_detail = "{slot}，系統更新將安裝到槽位 {other}"
@@ -1082,7 +1091,7 @@ enter = "Enter"
 new_line = "換行"
 space = "空格"
 delete = "刪除"
-confirm = "解密"
+confirm = "解鎖"
 
 [time_zone]
 note = "狀態列和各頁面中的時間按所選時區顯示。"

@@ -241,7 +241,11 @@ impl App {
                 }
             }
             Event::Image { kind, size, partitions } => {
-                *install = Install::Choosing(Choice { kind, size, partitions, partition: 0, pick: Pick::Current })
+                // A partition picked before the image is the one it is meant for,
+                // where it fits there at all.
+                let wanted = self.state.wanted_partition.take();
+                let at = wanted.and_then(|p| partitions.iter().position(|t| t.name == p)).unwrap_or(0);
+                *install = Install::Choosing(Choice { kind, size, partitions, partition: at, pick: Pick::Current })
             }
             Event::Script => *install = Install::ConfirmingScript,
             Event::System { name, version, sizes } => *install = Install::SystemChoosing(SystemChoice { name, version, sizes, size: 0 }),
@@ -278,6 +282,33 @@ impl App {
                     (Outcome::Failed(_), Install::Scripting { running: true, .. }) => Some(Damage::Script),
                     _ => None,
                 };
+                let stopped = matches!(outcome, Outcome::Failed(_) | Outcome::Cancelled);
+                // What became of the package joins the tally of this run, and a
+                // package that stopped it leaves the rest for another tap.
+                if self.state.queue_running {
+                    let name = self.state.package_name.clone().unwrap_or_default();
+                    let ended = match &outcome {
+                        Outcome::Failed(failure) => Err(format!("{failure:?}")),
+                        Outcome::Refused(why) => Err(format!("{why:?}")),
+                        Outcome::Cancelled => Err("cancelled".into()),
+                        _ => Ok(()),
+                    };
+                    self.state.queue_results.push((name, ended));
+                    if stopped {
+                        self.state.queue_at = None;
+                    } else if let Some((done, total)) = self.state.queue_at {
+                        match (!self.state.queue.is_empty()).then(|| self.state.queue.remove(0)) {
+                            Some(next) => {
+                                self.state.queue_at = Some((done + 1, total));
+                                self.state.queue_next = Some(next);
+                            }
+                            None => {
+                                self.state.queue_at = None;
+                                self.state.queue_running = false;
+                            }
+                        }
+                    }
+                }
                 *install = Install::Finished { outcome, damage };
             }
         }
@@ -289,8 +320,55 @@ impl App {
     /// Install the file of `size` bytes at `path` in `place`, its page
     /// following how it goes; one install at a time.
     pub(super) fn install_file(&mut self, place: Place, path: String, size: u64, now: u64) -> Vec<Effect> {
-        let name = file_name(&path);
-        self.install_named(Source::File(place), name, size, Effect::InstallFile(place, path), now)
+        // An image picked to be flashed goes in at once, and the page asks
+        // which partition it belongs in.
+        let flash = std::mem::take(&mut self.state.images_only);
+        if flash {
+            return self.install_named(Source::File(place), file_name(&path), size, Effect::InstallFile(place, path), now);
+        }
+        // A package chosen in a place is picked for the queue rather than
+        // installed at once, and picking it again takes it back out.
+        match self.state.queue.iter().position(|q| q.place == place && q.path == path) {
+            Some(k) => {
+                self.state.queue.remove(k);
+            }
+            None => self.state.queue.push(Queued { place, path, size }),
+        }
+        let said = format!("{} {}", self.state.lang.pick(texts::install::QUEUED), self.state.queue.len());
+        self.say(&said, now);
+        self.refresh();
+        Vec::new()
+    }
+
+    /// Start the packages queued, the first of them now.
+    pub(super) fn start_queue(&mut self, now: u64) -> Vec<Effect> {
+        let mut queue = std::mem::take(&mut self.state.queue);
+        if queue.is_empty() {
+            self.state.queue = queue;
+            return Vec::new();
+        }
+        // A run begun anew starts its tally over; one carried on after a package
+        // stopped it keeps what already happened.
+        if !self.state.queue_running {
+            self.state.queue_results.clear();
+        }
+        self.state.queue_running = true;
+        let total = queue.len();
+        let first = queue.remove(0);
+        let running = !queue.is_empty();
+        self.state.queue = queue;
+        self.state.queue_at = running.then_some((1, total));
+        let name = file_name(&first.path);
+        self.install_named(Source::File(first.place), name, first.size, Effect::InstallFile(first.place, first.path), now)
+    }
+
+    /// Start the package the queue left ready, as choosing it would: nothing
+    /// when the queue has none.
+    pub fn start_queued_next(&mut self, now: u64) -> Vec<Effect> {
+        match self.state.queue_next.take() {
+            Some(next) => self.install_named(Source::File(next.place), file_name(&next.path), next.size, Effect::InstallFile(next.place, next.path), now),
+            None => Vec::new(),
+        }
     }
 
     /// Install the file of `size` bytes at the full `path`, opened in the

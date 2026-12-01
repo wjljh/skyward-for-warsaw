@@ -336,6 +336,22 @@ fn list(app: &mut App, folder: String) -> Result<()> {
 
 /// Read a folder of `place` to choose a file to install in, as it is now;
 /// `folder` is its path from the place's top.
+/// How many bytes a folder holds on disk, its folders counted with it.
+fn folder_bytes(folder: &Path) -> u64 {
+    let Ok(entries) = fs::read_dir(folder) else {
+        return 0;
+    };
+    let mut total = 0;
+    for entry in entries.flatten() {
+        match entry.file_type() {
+            Ok(kind) if kind.is_dir() => total += folder_bytes(&entry.path()),
+            Ok(_) => total += entry.metadata().map(|m| m.len()).unwrap_or(0),
+            Err(_) => {}
+        }
+    }
+    total
+}
+
 fn list_place(app: &mut App, place: Place, folder: String) -> Result<()> {
     let files = read_folder(&in_place(place, &folder)).map_err(|e| format!("{e:#}"));
     app.set_place(place, folder, files, unix_now()?);
@@ -508,7 +524,10 @@ fn delete_backup(place: Place, folder: &Path) -> Result<()> {
 fn backup_end(end: backup::End) -> BackupEnd {
     match end {
         backup::End::Saved(folder) => {
-            BackupEnd::Saved(folder.file_name().expect("a backup's folder has a name").to_string_lossy().into_owned())
+            BackupEnd::Saved {
+                folder: folder.file_name().expect("a backup's folder has a name").to_string_lossy().into_owned(),
+                written: folder_bytes(&folder),
+            }
         }
         backup::End::Restored { unmade } => BackupEnd::Restored { unmade: unmade.iter().map(|p| p.display().to_string()).collect() },
         backup::End::Stopped => BackupEnd::Stopped,
@@ -1110,6 +1129,9 @@ fn job_end(end: filework::End) -> JobEnd {
 /// are the phone's own that the recovery keeps running: the
 /// configuration's, and those the phone's partitions name for its keys.
 pub fn run(cfg: &DeviceConfig, programs: &[Service], font: &Path, mono: &Path, request: bcb::Request, start: Screen, dump: Option<&Path>) -> Result<()> {
+    // Asked for the screen lock first, the recovery opens on the decrypt page,
+    // whatever it was told to open on.
+    let start = if cfg.device.unlock_first { Screen::Decrypt } else { start };
     let mut pages = Pages::open(cfg, programs, font, mono, request, start, dump)?;
     pages.begin()?;
     // The phone sleeps while its screen is off and nothing needs it awake.
@@ -1296,6 +1318,10 @@ impl<'a> Pages<'a> {
         };
         let mut app = App::new(first, w, h, cfg.display.density as f32 / 160.0);
         app.set_screen_corners(cfg.display.corner_radius as f32);
+        // A recovery asked for the screen lock first holds every page but the
+        // decrypt one until the data partition opens.
+        app.state.unlock_first = cfg.device.unlock_first;
+        let _ = skyward_sys::kmsg(&format!("the panel is rested when the backlight goes off: {}", cfg.display.rests_panel));
         // The settings kept from the starts before are back before the first
         // frame, and before file transfer starts with its switch and the time
         // zone. The pages speak the language chosen then, or else the one the
@@ -1623,6 +1649,13 @@ impl<'a> Pages<'a> {
             self.drive_at = Instant::now();
         }
         self.installer_told(now)?;
+        // A package of the queue that ended leaves the next one to start.
+        let next = self.app.start_queued_next(now);
+        for fx in next {
+            for again in self.effect(fx, now)? {
+                let _ = self.effect(again, now)?;
+            }
+        }
         self.eraser_told(now)?;
         self.files_told(now)?;
         self.relabel_told(now);
@@ -1753,6 +1786,11 @@ impl<'a> Pages<'a> {
             // Lit, a panel that came on again switches to its fastest
             // refresh.
             self.surface.speed_up()?;
+            self.rested_at = None;
+        } else if self.surface.is_on() && !self.cfg.display.rests_panel {
+            // The panel is left on with the backlight off: rested, it takes
+            // the touch controller following it with it, and this phone's
+            // controller does not come back from that in a recovery.
             self.rested_at = None;
         } else if self.surface.is_on() {
             // With the backlight off, the panel rests, and the touch
@@ -2647,7 +2685,8 @@ impl Pages<'_> {
             Effect::CheckSkyward => {
                 ensure!(self.skyward_checker.is_none(), "GitHub is being asked already");
                 let probe = cfg.wlan.as_ref().context("the phone's WLAN is not brought up")?.probe.clone();
-                let task = updates::Task::CheckSkyward { probe, codename: cfg.device.codename.clone() };
+                let repo = if self.app.state.fork_updates { skyward_net::github::FORK } else { skyward_net::github::OFFICIAL };
+                let task = updates::Task::CheckSkyward { probe, codename: cfg.device.codename.clone(), repo: repo.to_string() };
                 self.skyward_checker = Some(updates::Worker::start(task, self.servers.clone())?);
             }
             // The zip goes into the recovery's own folder, which is

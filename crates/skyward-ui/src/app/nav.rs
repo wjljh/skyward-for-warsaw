@@ -9,6 +9,11 @@ const WAIT_OR_STOP: Text = texts::toast::back::WAIT_OR_STOP;
 impl App {
     /// Open `screen` over the page shown, sliding in over it.
     pub(super) fn open(&mut self, screen: Screen) {
+        // Asked for the screen lock first, a page is only the decrypt one or a
+        // reboot until the data partition opens.
+        if self.state.unlock_first && !self.state.data.storage_open() && !matches!(screen, Screen::Decrypt | Screen::Reboot) {
+            return;
+        }
         self.leave(false);
         self.push(screen);
     }
@@ -78,6 +83,41 @@ impl App {
     /// stopped; while a package is being read or written, the page stays.
     /// In the file manager, back climbs a folder until it reaches the root,
     /// and in a place, until it reaches the place's top.
+    /// The page a screen belongs under: where the bar's own back goes, a
+    /// whole level at a time rather than one step.
+    fn root_of(screen: Screen) -> Screen {
+        match screen {
+            Screen::Choose(_) | Screen::Installing => Screen::Install,
+            Screen::Restore | Screen::RestoreBackup | Screen::BackupJob => Screen::Backup,
+            Screen::ScreenOff | Screen::Language | Screen::TimeZone => Screen::Settings,
+            Screen::Files | Screen::Terminal | Screen::Logs | Screen::Search => Screen::Advanced,
+            _ => Screen::Home,
+        }
+    }
+
+    /// Go back to the page this one belongs under, however many steps that
+    /// takes; a page that is not under the one shown is opened afresh.
+    pub(super) fn back_to_root(&mut self, now: u64) -> Vec<Effect> {
+        let root = Self::root_of(self.screen());
+        let mut fx = Vec::new();
+        let Some(at) = self.stack.iter().rposition(|(s, _, _)| *s == root) else {
+            self.open(root);
+            fx.extend(self.arrive_at(root));
+            return fx;
+        };
+        while self.stack.len() > at + 1 {
+            let before = self.stack.len();
+            fx.extend(self.back(now));
+            // A page that answered back with its own folder rather than leaving
+            // (a list going up a level, a write that may not be cut short) is
+            // left here, so that the page below it is reached either way.
+            if self.stack.len() >= before {
+                self.stack.pop();
+            }
+        }
+        fx
+    }
+
     pub(super) fn back(&mut self, now: u64) -> Vec<Effect> {
         let (l, mut fx) = (self.state.lang, Vec::new());
         if self.stack.len() <= 1 {
@@ -290,7 +330,12 @@ impl App {
             Screen::Systems => vec![Effect::ReadSystems],
             Screen::Restore => vec![self.find_backups()],
             Screen::Files => vec![Effect::ReadDir(self.state.files.path.clone())],
-            Screen::Choose(place) if self.state.place_open(place) => vec![Effect::ReadPlace(place, self.state.folder(s).path.clone())],
+            // Picking a file starts at the top of the place each time the page
+            // is opened: the folder last looked in is not wanted again.
+            Screen::Choose(place) if self.state.place_open(place) => {
+                self.state.folder_mut(s).path.clear();
+                vec![Effect::ReadPlace(place, String::new())]
+            }
             Screen::Search => {
                 self.state.search.clear();
                 self.state.layer = Layer::Letters;

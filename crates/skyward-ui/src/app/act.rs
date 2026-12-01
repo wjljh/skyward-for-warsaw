@@ -8,6 +8,11 @@ impl App {
         let l = self.state.lang;
         match action {
             Action::Open(s) => {
+                // A list opened from the install page takes packages; only the
+                // flash page's own way in narrows it to images.
+                if matches!(s, Screen::Choose(_)) {
+                    self.state.images_only = false;
+                }
                 if s == Screen::Search && self.screen() == Screen::Home {
                     // The bar moves up from where it stands unfolded: a
                     // page easing there for the keys gets there at once.
@@ -31,6 +36,23 @@ impl App {
                 }
                 self.settle_page();
                 self.refresh();
+            }
+            Action::BackToRoot => return self.back_to_root(now),
+            Action::StartQueue => return self.start_queue(now),
+            Action::Dequeue(index) => {
+                if index < self.state.queue.len() {
+                    self.state.queue.remove(index);
+                }
+                self.refresh();
+                return Vec::new();
+            }
+            Action::FlashInto(partition) => {
+                self.state.wanted_partition = Some(partition);
+                let place = Place::Storage;
+                self.open(Screen::Choose(place));
+                self.state.images_only = true;
+                self.state.folder_mut(Screen::Choose(place)).path.clear();
+                return vec![Effect::ReadPlace(place, String::new())];
             }
             Action::Back | Action::CloseSearch => return self.back(now),
             Action::Theme { dark } => {
@@ -67,6 +89,7 @@ impl App {
                     Switch::Verify => &mut self.state.verify,
                     Switch::Signature => &mut self.state.check_signature,
                     Switch::KeepRecovery => &mut self.state.keep_recovery,
+                    Switch::ForkUpdates => &mut self.state.fork_updates,
                     Switch::ShowPassword => &mut self.state.show_password,
                     Switch::Wlan | Switch::SystemTimeZone => unreachable!("the switch is turned above"),
                 };

@@ -480,6 +480,7 @@ left_on = "Не вдалося вимкнути передавання файл�
 stopped = "Передавання файлів зупинено: {why}"
 
 [update]
+caveat = "This asks the server for the newest full package it publishes; a staged rollout, or a version only signed-in phones see, may not show up here."
 merge_failed = "Не вдалося об’єднати оновлення: {why}"
 new_version = "Нова версія"
 new_version_named = "Нова версія {version}"
@@ -601,6 +602,8 @@ tap_to_see_why = "Торкніться, щоб побачити причину"
 no_second_system = "Другої системи немає"
 
 [skyward_update]
+from_fork = "Look for updates in this fork"
+from_fork_note = "This fork's releases carry builds made for this phone; the official repository may not have one for it yet."
 updating = "Оновлюється"
 updated = "Оновлено"
 package = "Пакет {size}"
@@ -647,6 +650,7 @@ edl_note = "Аварійне завантаження Qualcomm"
 power_off = "Вимкнути"
 
 [specs]
+adapted_by = "Adapted by"
 model = "Модель"
 processor = "Процесор"
 ram = "Оперативна пам’ять"
@@ -691,6 +695,11 @@ checking = "Перевірка"
 to_see_files = "Розшифруйте, щоб побачити файли телефона"
 
 [install]
+queue_title = "This run"
+queue_installed = "Installed"
+queue_failed = "Failed"
+queue_left = "Install the {count} left"
+queued = "Queued"
 current_system = "Поточна система"
 security_patch = "Патч безпеки"
 slot_detail = "{slot}, оновлення системи встановлюється в слот {other}"

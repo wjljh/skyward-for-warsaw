@@ -193,6 +193,19 @@ fn installable(e: &FileRow) -> bool {
 
 /// Whether the installer takes a file by its name: an update package, a
 /// zip that installs itself, or a partition image.
+/// Whether a list picking a partition image shows an entry: a folder, or a
+/// file named as an image.
+fn images(e: &FileRow) -> bool {
+    if e.name.starts_with('.') {
+        return false;
+    }
+    match e.kind {
+        FileKind::Folder { .. } | FileKind::Link { folder: true, .. } => true,
+        FileKind::File | FileKind::Link { folder: false, .. } => std::path::Path::new(&e.name).extension().is_some_and(|ext| ext.eq_ignore_ascii_case("img")),
+        FileKind::Special => false,
+    }
+}
+
 pub(crate) fn installs(e: &FileRow) -> bool {
     let named = std::path::Path::new(&e.name).extension().is_some_and(|ext| ext.eq_ignore_ascii_case("zip") || ext.eq_ignore_ascii_case("img"));
     named && matches!(e.kind, FileKind::File | FileKind::Link { folder: false, .. })
@@ -292,7 +305,9 @@ impl App {
     /// the place's top, or could not: it becomes the folder shown to choose
     /// a file to install in, with what it holds that may be installed.
     pub fn set_place(&mut self, place: Place, folder: String, files: Result<Vec<FileRow>, String>, listed: i64) {
-        let files = files.map(|entries| entries.into_iter().filter(installable).collect());
+        // A list picking a partition image shows the images and nothing else.
+        let images_only = self.state.images_only;
+        let files = files.map(|entries| if images_only { entries.into_iter().filter(images).collect() } else { entries.into_iter().filter(installable).collect() });
         self.show_folder(Screen::Choose(place), folder, files, listed);
     }
 

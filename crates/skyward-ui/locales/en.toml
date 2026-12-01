@@ -549,6 +549,7 @@ left_on = "Couldn't turn off file transfer: {why}"
 stopped = "File transfer stopped: {why}"
 
 [update]
+caveat = "This asks the server for the newest full package it publishes; a staged rollout, or a version only signed-in phones see, may not show up here."
 merge_failed = "Couldn't merge the update: {why}"
 # Beside an entry whose page has found a newer version.
 new_version = "New version"
@@ -674,6 +675,8 @@ no_second_system = "No second system"
 
 # What the settings page says beside its Skyward update entry.
 [skyward_update]
+from_fork = "Look for updates in this fork"
+from_fork_note = "This fork's releases carry builds made for this phone; the official repository may not have one for it yet."
 updating = "Updating"
 updated = "Updated"
 package = "Package {size}"
@@ -723,6 +726,7 @@ power_off = "Power off"
 
 # The readings of the About and All specs pages.
 [specs]
+adapted_by = "Adapted by"
 model = "Model"
 processor = "Processor"
 ram = "RAM"
@@ -767,11 +771,16 @@ draw_pattern_of = "Draw user {user}'s screen lock pattern"
 enter_lock = "Enter the screen lock"
 enter_lock_of = "Enter user {user}'s screen lock"
 checking = "Checking"
-to_see_files = "Decrypt to see the phone's files"
+to_see_files = "Decrypt to go on to the home page"
 
 # The install page: the system on the phone now, and where a package can
 # come from.
 [install]
+queue_title = "This run"
+queue_installed = "Installed"
+queue_failed = "Failed"
+queue_left = "Install the {count} left"
+queued = "Queued"
 current_system = "Current system"
 security_patch = "Security patch"
 slot_detail = "{slot}, and a system update installs to slot {other}"
@@ -1229,7 +1238,7 @@ space = "Space"
 delete = "Delete"
 # On the round key that ends a screen lock's code typed on the keypad. The
 # key is as wide as seven letters or so.
-confirm = "Decrypt"
+confirm = "Unlock"
 
 [time_zone]
 note = "The status bar and the pages tell times in the zone chosen."

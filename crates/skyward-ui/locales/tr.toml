@@ -474,6 +474,7 @@ left_on = "Dosya aktarımı kapatılamadı: {why}"
 stopped = "Dosya aktarımı durdu: {why}"
 
 [update]
+caveat = "This asks the server for the newest full package it publishes; a staged rollout, or a version only signed-in phones see, may not show up here."
 merge_failed = "Güncelleme birleştirilemedi: {why}"
 new_version = "Yeni sürüm"
 new_version_named = "Yeni sürüm {version}"
@@ -591,6 +592,8 @@ tap_to_see_why = "Nedenini görmek için dokunun"
 no_second_system = "İkinci sistem yok"
 
 [skyward_update]
+from_fork = "Look for updates in this fork"
+from_fork_note = "This fork's releases carry builds made for this phone; the official repository may not have one for it yet."
 updating = "Güncelleniyor"
 updated = "Güncellendi"
 package = "Paket {size}"
@@ -637,6 +640,7 @@ edl_note = "Qualcomm acil indirme modu"
 power_off = "Kapat"
 
 [specs]
+adapted_by = "Adapted by"
 model = "Model"
 processor = "İşlemci"
 ram = "RAM"
@@ -681,6 +685,11 @@ checking = "Doğrulanıyor"
 to_see_files = "Telefonun dosyalarını görmek için şifreyi çözün"
 
 [install]
+queue_title = "This run"
+queue_installed = "Installed"
+queue_failed = "Failed"
+queue_left = "Install the {count} left"
+queued = "Queued"
 current_system = "Geçerli sistem"
 security_patch = "Güvenlik yaması"
 slot_detail = "{slot}, sistem güncellemesi {other} slotuna yüklenir"
